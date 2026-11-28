@@ -1,0 +1,15 @@
+name: debug-9to5
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe 9to5
+        run: |
+          echo "API_OLD_UA $(curl -sS -o /dev/null -w '%{http_code}' -A 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 (compatible; peviitor-grippen-scraper)' -H 'Accept: application/json,text/html;q=0.9,*/*;q=0.8' 'https://www.9to5.ro/wp-json/wp/v2/job-listings?search=GRIPPEN&per_page=100' || true)"
+          echo "API_PLAIN_UA $(curl -sS -o /dev/null -w '%{http_code}' -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' 'https://www.9to5.ro/wp-json/wp/v2/job-listings?search=GRIPPEN&per_page=100' || true)"
+          echo "API_NO_WWW $(curl -sS -o /dev/null -w '%{http_code}' -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' 'https://9to5.ro/wp-json/wp/v2/job-listings?search=GRIPPEN&per_page=100' || true)"
+          echo "API_FIELDS $(curl -sS -o /dev/null -w '%{http_code}' -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' 'https://www.9to5.ro/wp-json/wp/v2/job-listings?search=GRIPPEN&per_page=100&_fields=id,link,title,date' || true)"
+          echo "ROBOTS $(curl -sS -o /dev/null -w '%{http_code}' -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' 'https://www.9to5.ro/robots.txt' || true)"
+          echo "PAGE $(curl -sS -o /dev/null -w '%{http_code}' -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' 'https://www.9to5.ro/loc-de-munca/vanzator-114/' || true)"
