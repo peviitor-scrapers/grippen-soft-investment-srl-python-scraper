@@ -43,7 +43,7 @@ USER_AGENT = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
               "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 "
               "(compatible; peviitor-grippen-scraper)")
 FRESH_DAYS = 180
-RETRYABLE = (408, 425, 429, 500, 502, 503, 504)
+RETRYABLE = (403, 408, 425, 429, 500, 502, 503, 504)
 
 ACCEPTED_EMPLOYERS = (
     "GRIPPEN SOFT INVESTMENT SRL",
@@ -68,8 +68,12 @@ DIACRITICS = str.maketrans({
 })
 
 
-def fetch_text(url, attempts=3):
-    """Download a public page/API response; retry transient HTTP/network errors."""
+def fetch_text(url, attempts=5):
+    """Download a public page/API response; retry transient HTTP/network errors.
+
+    Cloudflare returns 403 intermittently for GitHub Actions IPs (the same URL
+    answers 200 a minute later), so 403 is retried with a longer pause.
+    """
     last = None
     for attempt in range(1, attempts + 1):
         request = urllib.request.Request(url, headers={
@@ -87,8 +91,12 @@ def fetch_text(url, attempts=3):
             last = exc
             if attempt == attempts:
                 raise
-        print(f"Încercarea {attempt}/{attempts} eșuată pentru {url}: {last}; reîncerc...")
-        time.sleep(2 ** attempt)
+        delay = (15 * attempt
+                 if isinstance(last, urllib.error.HTTPError) and last.code == 403
+                 else 2 ** attempt)
+        print(f"Încercarea {attempt}/{attempts} eșuată pentru {url}: {last}; "
+              f"reîncerc în {delay}s...")
+        time.sleep(delay)
     raise last
 
 

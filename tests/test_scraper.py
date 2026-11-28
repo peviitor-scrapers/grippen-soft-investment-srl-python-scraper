@@ -158,5 +158,30 @@ class TestMain(unittest.TestCase):
         upload_mock.assert_not_called()
 
 
+class TestFetchText(unittest.TestCase):
+    def test_403_is_retried_with_longer_pause(self):
+        class FakeResponse(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        forbidden = urllib.error.HTTPError(scraper.API_URL, 403, "Forbidden", {}, None)
+        with patch.object(scraper.urllib.request, "urlopen",
+                          side_effect=[forbidden, forbidden, FakeResponse(b"[]")]) as urlopen, \
+             patch.object(scraper.time, "sleep") as sleep:
+            self.assertEqual(scraper.fetch_text(scraper.API_URL), "[]")
+        self.assertEqual(urlopen.call_count, 3)
+        self.assertEqual([c.args[0] for c in sleep.call_args_list], [15, 30])
+
+    def test_404_is_not_retried(self):
+        missing = urllib.error.HTTPError(scraper.API_URL, 404, "Not Found", {}, None)
+        with patch.object(scraper.urllib.request, "urlopen", side_effect=missing) as urlopen:
+            with self.assertRaises(urllib.error.HTTPError):
+                scraper.fetch_text(scraper.API_URL)
+        self.assertEqual(urlopen.call_count, 1)
+
+
 if __name__ == "__main__":
     unittest.main()
