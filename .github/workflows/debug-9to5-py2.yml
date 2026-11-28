@@ -1,0 +1,28 @@
+name: debug-9to5-py2
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe urllib si curl
+        run: |
+          URL="https://www.9to5.ro/wp-json/wp/v2/job-listings?search=GRIPPEN&per_page=100"
+          UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 (compatible; peviitor-grippen-scraper)"
+          echo "CURL_CODE $(curl -sS -o /dev/null -w '%{http_code}' -A "$UA" -H 'Accept: application/json' "$URL")"
+          python3 - "$URL" "$UA" <<'PY'
+          import sys, urllib.request, urllib.error
+          url, ua = sys.argv[1], sys.argv[2]
+          req = urllib.request.Request(url, headers={"User-Agent": ua, "Accept": "application/json,text/html;q=0.9,*/*;q=0.8"})
+          try:
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  print("PY_OK", r.status, dict(r.headers))
+          except urllib.error.HTTPError as e:
+              print("PY_ERR_HTTP", e.code, dict(e.headers))
+              try:
+                  print("PY_BODY", e.read().decode("utf-8", "replace")[:600])
+              except Exception:
+                  pass
+          except Exception as e:
+              print("PY_ERR", repr(e))
+          PY
