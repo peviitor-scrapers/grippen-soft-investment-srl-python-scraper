@@ -3,6 +3,7 @@
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import nine_to_five  # noqa: E402
@@ -46,6 +47,20 @@ class TestFetchRows(unittest.TestCase):
             ])
             self.assertEqual(len(calls), 4)  # 3 REST + 1 HTML
             self.assertIn("?s=TEST", calls[-1])
+        finally:
+            nine_to_five.get_text = original
+
+    def test_blocked_source_does_not_crash_workflow(self):
+        """403 pe REST și pe HTML -> listă goală, nu excepție."""
+        def fake_get(url, **kwargs):
+            raise nine_to_five.urllib.error.HTTPError(url, 403, "Forbidden", {}, None)
+
+        original = nine_to_five.get_text
+        nine_to_five.get_text = fake_get
+        try:
+            with patch.object(nine_to_five.time, "sleep"):
+                rows = nine_to_five.fetch_rows("TEST", "https://example.test/api", pause=0)
+            self.assertEqual(rows, [])
         finally:
             nine_to_five.get_text = original
 
