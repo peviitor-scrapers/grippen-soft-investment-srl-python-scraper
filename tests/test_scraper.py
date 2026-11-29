@@ -108,11 +108,18 @@ class TestRobustSource(unittest.TestCase):
     def test_anti_duplicate_endpoint_uses_cif(self):
         self.assertIn("cif=26978480", scraper.PEVIITOR_SEARCH_URL)
 
-    def test_non_json_response_is_reported(self):
-        with patch.object(scraper, "fetch_text", return_value="<html>Cloudflare</html>"):
-            with self.assertRaises(RuntimeError) as ctx:
-                scraper.wp_jobs()
-        self.assertIn("Răspuns neașteptat", str(ctx.exception))
+    def test_non_json_response_falls_back_to_html(self):
+        html_page = ('<a href="https://www.9to5.ro/loc-de-munca/job/"'
+                     '>Job</a>')
+
+        def fake_get(url, **kwargs):
+            return "<html>Cloudflare</html>" if "wp-json" in url else html_page
+
+        with patch.object(scraper.nine_to_five, "get_text", side_effect=fake_get), \
+                patch.object(scraper.nine_to_five.time, "sleep"):
+            rows = scraper.wp_jobs()
+        self.assertEqual(rows, [{"link": "https://www.9to5.ro/loc-de-munca/job/",
+                                 "status": "publish"}])
 
     def test_existing_urls_404_means_empty(self):
         err = urllib.error.HTTPError(scraper.PEVIITOR_SEARCH_URL, 404, "Not Found", {}, None)

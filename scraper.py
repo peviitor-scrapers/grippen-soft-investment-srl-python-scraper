@@ -34,6 +34,8 @@ import urllib.error
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 
+import nine_to_five
+
 CIF = "26978480"
 COMPANY = "GRIPPEN SOFT INVESTMENT SRL"
 API_URL = "https://www.9to5.ro/wp-json/wp/v2/job-listings?search=GRIPPEN&per_page=100"
@@ -124,18 +126,7 @@ def normalize_locality(raw):
 
 def wp_jobs():
     """Return the public WordPress job-listings collection for this company."""
-    raw = fetch_text(API_URL)
-    start = raw.lstrip()[:1]
-    if start not in ("[", "{"):
-        raise RuntimeError(
-            f"Răspuns neașteptat de la 9to5.ro (așteptam JSON, am primit {start!r}): "
-            f"{raw[:300]!r}"
-        )
-    try:
-        data = json.loads(raw)
-    except ValueError as exc:
-        raise RuntimeError(f"JSON invalid de la 9to5.ro: {exc}; răspuns: {raw[:300]!r}") from exc
-    return data if isinstance(data, list) else []
+    return nine_to_five.fetch_rows("GRIPPEN", API_URL)
 
 
 def existing_urls():
